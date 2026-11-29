@@ -253,6 +253,46 @@ end LinearPMap
 
 end Star
 
+namespace LinearPMap
+
+section Symmetric
+
+variable {T : E →ₗ.[𝕜] E}
+
+/-- An operator `T` is symmetric if for all `x` and `y` in the domain of `T`,
+we have that `⟪T x, y⟫ = ⟪x, T y⟫`. -/
+def IsSymmetric (T : E →ₗ.[𝕜] E) : Prop :=
+  T.IsFormalAdjoint T
+
+variable (hT : Dense (T.domain : Set E))
+
+variable [CompleteSpace E]
+
+include hT in
+/-- If a densely defined operator `T` is symmetric then `T ≤ T†`. -/
+theorem IsSymmetric.le_adjoint (h : T.IsSymmetric) : T ≤ T† :=
+  IsFormalAdjoint.le_adjoint hT h
+
+include hT in
+/-- A densely defined operator `T` is symmetric if and only if `T ≤ T†`. -/
+theorem isSymmetric_iff_le_adjoint : T.IsSymmetric ↔ T ≤ T† := by
+  constructor
+  · intro h
+    exact h.le_adjoint hT
+  · intro h x y
+    rw [h.2 (x := x) (y := ⟨(x : E), h.1 x.property⟩) rfl]
+    apply adjoint_isFormalAdjoint hT
+
+/-- If an operator `A` is self-adjoint then it is symmetric. -/
+theorem _root_.IsSelfAdjoint.isSymmetric_linearPMap {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) :
+    A.IsSymmetric :=
+  (isSymmetric_iff_le_adjoint (IsSelfAdjoint.dense_domain hA)).mpr
+      (le_of_eq (isSelfAdjoint_def.mp hA).symm)
+
+end Symmetric
+
+end LinearPMap
+
 /-! ### The graph of the adjoint -/
 
 namespace Submodule
