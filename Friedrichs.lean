@@ -41,21 +41,20 @@ functional `x ↦ ⟪y, T x⟫` on `T.domain` can be represented as an inner pro
 a vector of `E`. -/
 theorem mem_adjoint_domain_iff_exists {T : E →ₗ.[𝕜] F} (y : F) :
     y ∈ T.adjoint.domain ↔ ∃ w : E, ∀ x : T.domain, ⟪w, x⟫ = ⟪y, T x⟫ := by
-  constructor
-  · intro hy
-    let ℓ := T.adjointDomainMkCLM ⟨y, hy⟩
-    let D := T.domain.topologicalClosure
-    let i := Submodule.inclusionL T.domain.le_topologicalClosure
-    let ℓExt := ℓ.extend i
-    use ((InnerProductSpace.toDual 𝕜 D).symm ℓExt : E)
-    intro x
-    change ⟪(InnerProductSpace.toDual 𝕜 D).symm ℓExt, i x⟫ = ℓ x
-    rw [InnerProductSpace.toDual_symm_apply]
-    apply ContinuousLinearMap.extend_eq
-    · apply (denseRange_inclusion_iff T.domain.le_topologicalClosure).2
-      simp
-    · exact (isUniformEmbedding_set_inclusion T.domain.le_topologicalClosure).isUniformInducing
-  · exact LinearPMap.mem_adjoint_domain_of_exists y
+  refine ⟨?_, LinearPMap.mem_adjoint_domain_of_exists y⟩
+  intro hy
+  let ℓ := T.adjointDomainMkCLM ⟨y, hy⟩
+  let D := T.domain.topologicalClosure
+  let i := Submodule.inclusionL T.domain.le_topologicalClosure
+  let ℓExt := ℓ.extend i
+  use ((InnerProductSpace.toDual 𝕜 D).symm ℓExt : E)
+  intro x
+  change ⟪(InnerProductSpace.toDual 𝕜 D).symm ℓExt, i x⟫ = ℓ x
+  rw [InnerProductSpace.toDual_symm_apply]
+  apply ContinuousLinearMap.extend_eq
+  · apply (denseRange_inclusion_iff T.domain.le_topologicalClosure).2
+    simp
+  · exact (isUniformEmbedding_set_inclusion T.domain.le_topologicalClosure).isUniformInducing
 
 /-- A densely defined symmtric operator that is surjective,
 is also self-adjoint. -/
@@ -187,7 +186,7 @@ theorem exists_positiveFormCompletion_inclusion
         c * ‖J w‖ ^ 2 ≤ ‖w‖ ^ 2 := by
     let j : FormSpace S hS_symm hS_pos →ₗ[𝕜] H :={
         toFun u := (u : H)
-        map_add':= by intros; rfl
+        map_add' := by intros; rfl
         map_smul' := by intros; rfl}
     have jbound : ∀ u : FormSpace S hS_symm hS_pos,
       ‖(u : H)‖  ≤ 1 / Real.sqrt c * ‖u‖:= by
@@ -1135,10 +1134,8 @@ theorem semibounded_friedrichs_unique_of_shifts
           (shiftedOperator_isSelfAdjoint m₂ hB_selfadj)
           hA_domain hB_domain]
 
-
-
-
 end SemiboundedFriedrichsTheroems
+
 /-- A densely defined, semibounded symmetric operator admits a self-adjoint extension
 with the same lower bound, whose domain lies in the image of the completed form domain.
 The completion is constructed with the operator inner product shifted by `1 - c`,
