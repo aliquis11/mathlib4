@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Lukas Schimmer
 -/
 
-import Mathlib.Analysis.InnerProductSpace.LinearPMap
 import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.Analysis.InnerProductSpace.LinearPMap
+import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Normed.Operator.Extend
 
 noncomputable section
@@ -56,25 +57,45 @@ theorem mem_adjoint_domain_iff_exists {T : E →ₗ.[𝕜] F} (y : F) :
     simp
   · exact (isUniformEmbedding_set_inclusion T.domain.le_topologicalClosure).isUniformInducing
 
-/-- A densely defined symmtric operator that is surjective,
-is also self-adjoint. -/
+/-- A symmetric operator that is surjective has dense domain. -/
+theorem dense_domain_of_surjective
+    {A : E →ₗ.[𝕜] E}
+    (hA_symm : A.IsFormalAdjoint A)
+    (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
+    Dense (A.domain : Set E) := by
+  rw [Submodule.dense_iff_topologicalClosure_eq_top,
+    Submodule.topologicalClosure_eq_top_iff]
+  rw [Submodule.eq_bot_iff]
+  intro y hy
+  rw [Submodule.mem_orthogonal] at hy
+  rcases hA_surj y with ⟨x, hx⟩
+  dsimp at hx
+  rcases hA_surj x with ⟨u, hu⟩
+  dsimp at hu
+  specialize hy u u.property
+  rw [← hx, ← hA_symm, hu] at hy
+  simp at hy
+  simpa [hy] using hx.symm
+
+
+/-- A symmetric operator that is surjective is also self-adjoint. -/
 theorem isSelfAdjoint_of_surjective
     {A : E →ₗ.[𝕜] E}
-    (hA_dense : Dense (A.domain : Set E))
     (hA_symm : A.IsFormalAdjoint A)
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
     IsSelfAdjoint A := by
+  have hA_dense := dense_domain_of_surjective hA_symm hA_surj
   ext x hx
   constructor
   · intro hx
     change x ∈ A.adjoint.domain at hx
     rw [LinearPMap.mem_adjoint_domain_iff_exists x] at hx
-    rcases hx with ⟨f, hpair⟩
-    rcases hA_surj f with ⟨x', hx'⟩
+    rcases hx with ⟨y, hy⟩
+    rcases hA_surj y with ⟨x', hx'⟩
     dsimp at hx'
-    have hinner (y : A.domain) : ⟪(x' : E), A y⟫ = ⟪x, A y⟫ := by
-      rw [← hA_symm x' y, hx']
-      apply hpair y
+    have hinner (u : A.domain) : ⟪(x' : E), A u⟫ = ⟪x, A u⟫ := by
+      rw [← hA_symm x' u, hx']
+      apply hy u
     have hxx': x = (x' : E) := by
       apply ext_inner_right 𝕜
       intro y
@@ -310,7 +331,7 @@ theorem inner_formCompletion
     rw [UniformSpace.Completion.inner_coe, hJ_agrees w]
     rfl
 
-include hS_dense hJ_injective hJ_agrees hJ_dense hJ_bound in
+include hJ_injective hJ_agrees hJ_dense hJ_bound in
 /-- A densely defined symmetric operator with lower bound `c > 0` admits a
 self-adjoint extension with the same lower bound, whose domain is contained
 in the image of the completed form domain. -/
@@ -434,9 +455,6 @@ theorem positive_friedrichs_exists :
              ← inner_conj_symm (𝕜 := 𝕜) (S x₁) (J v)]
         rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees x' v]
 
-  have hA_dense : Dense (A.domain : Set H) :=
-      hS_dense.mono hA_extendsS.1
-
   have hA_surj : ∀ f : H, ∃ z : A.domain, A z = f := by
       intro f
       have h := exists_unique_form_representative S hS_symm hS_pos J f
@@ -459,7 +477,7 @@ theorem positive_friedrichs_exists :
   constructor
   · exact hA_extendsS
   · constructor
-    · exact LinearPMap.isSelfAdjoint_of_surjective hA_dense hA_symm hA_surj
+    · exact LinearPMap.isSelfAdjoint_of_surjective hA_symm hA_surj
     · constructor
       · intro x hx
         rcases Classical.choose_spec hx with ⟨w, hw, hpair⟩
@@ -588,13 +606,13 @@ theorem positive_friedrichs_unique
       simp only [hxy]
 
 -- Combine existence and uniqueness.
-include hS_dense hJ_injective hJ_agrees hJ_dense hJ_bound in
+include hJ_injective hJ_agrees hJ_dense hJ_bound in
 theorem exists_unique_positive_friedrichs_extension :
     ∃! A : H →ₗ.[𝕜] H,
       S ≤ A ∧
       IsSelfAdjoint A ∧
       ((A.domain : Set H) ⊆ Set.range J) := by
-  rcases positive_friedrichs_exists S hS_symm hS_pos hS_dense c J
+  rcases positive_friedrichs_exists S hS_symm hS_pos c J
       hJ_injective hJ_agrees hJ_dense hJ_bound with
     ⟨A, hA_extendsS, hA_selfadj, hA_domain, hA_lbound⟩
   use A
@@ -781,7 +799,7 @@ variable
       (SemiboundedFormSpace S c (1 - c) hcm hS_symm hS_lbound),
     ‖J w‖ ^ 2 ≤ ‖w‖ ^ 2)
 
-include hS_dense hJ_injective hJ_agrees hJ_dense hJ_bound in
+include hJ_injective hJ_agrees hJ_dense hJ_bound in
 /-- A densely defined symmetric operator with lower bound `c` admits a self-adjoint
 extension with the same lower bound, whose domain is contained in the image of
 the completed form domain constructed with the shift `1 - c`. -/
@@ -798,7 +816,6 @@ theorem semibounded_friedrichs_exists :
       (shiftedOperator S m)
       (shiftedOperator_isFormalAdjoint m hS_symm)
       (shiftedOperator_positive c m hcm hS_lbound)
-      (shiftedOperator_dense_domain m hS_dense)
       1 J hJ_injective hJ_agrees hJ_dense
       (by simpa only [one_mul] using hJ_bound)
     with ⟨A, hSmA, hA, hA_domain, hA_lbound⟩
@@ -1179,7 +1196,7 @@ theorem friedrichs_exists
     exact hJ_agrees u'
   refine ⟨J, hJ_injective, hJ_agrees, ?_⟩
   exact semibounded_friedrichs_exists
-      S hS_symm c hcm hS_dense hS_lbound J hJ_injective hJ_agrees hJ_dense hJ_bound
+      S hS_symm c hcm hS_lbound J hJ_injective hJ_agrees hJ_dense hJ_bound
 
 /-- The continuous of the completed form domain for the shift `1 - c`
 inclusion into `H`. -/
