@@ -60,7 +60,7 @@ theorem mem_adjoint_domain_iff_exists {T : E →ₗ.[𝕜] F} (y : F) :
 /-- A symmetric operator that is surjective has dense domain. -/
 theorem dense_domain_of_surjective
     {A : E →ₗ.[𝕜] E}
-    (hA_symm : A.IsFormalAdjoint A)
+    (hA_symm : IsSymmetric A)
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
     Dense (A.domain : Set E) := by
   rw [Submodule.dense_iff_topologicalClosure_eq_top,
@@ -81,7 +81,7 @@ theorem dense_domain_of_surjective
 /-- A symmetric operator that is surjective is also self-adjoint. -/
 theorem isSelfAdjoint_of_surjective
     {A : E →ₗ.[𝕜] E}
-    (hA_symm : A.IsFormalAdjoint A)
+    (hA_symm : IsSymmetric A)
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
     IsSelfAdjoint A := by
   have hA_dense := dense_domain_of_surjective hA_symm hA_surj
