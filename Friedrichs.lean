@@ -85,7 +85,7 @@ theorem isSelfAdjoint_of_surjective
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
     IsSelfAdjoint A := by
   have hA_dense := dense_domain_of_surjective hA_symm hA_surj
-  ext x hx
+  ext x
   constructor
   · intro hx
     change x ∈ A.adjoint.domain at hx
@@ -93,20 +93,17 @@ theorem isSelfAdjoint_of_surjective
     rcases hx with ⟨y, hy⟩
     rcases hA_surj y with ⟨x', hx'⟩
     dsimp at hx'
-    have hinner (u : A.domain) : ⟪(x' : E), A u⟫ = ⟪x, A u⟫ := by
-      rw [← hA_symm x' u, hx']
-      apply hy u
     have hxx': x = (x' : E) := by
       apply ext_inner_right 𝕜
-      intro y
-      rcases hA_surj y with ⟨z, hz⟩
-      rw [← hz, hinner z]
+      intro v
+      rcases hA_surj v with ⟨u, hu⟩
+      dsimp at hu
+      rw [← hu, ← hA_symm x' u, hx', hy u]
     simp [hxx']
   · intro hx
     exact (hA_symm.le_adjoint hA_dense).1 hx
   · symm
-    apply (hA_symm.le_adjoint hA_dense).2
-    rfl
+    exact (hA_symm.le_adjoint hA_dense).2 rfl
 
 end LinearPMap
 
@@ -155,10 +152,10 @@ def InnerProductFormSpace :
           simp
         · linarith [hS_pos u hu]
       add_left := by
-        intro u v w
+        intros
         apply inner_add_left
       smul_left := by
-        intro u v w
+        intros
         apply inner_smul_left
       definite := by
         intro u huinnerzero
@@ -436,24 +433,22 @@ theorem positive_friedrichs_exists :
       use S ⟨x,hx⟩
       let x' : FormSpace S hS_symm hS_pos := ⟨x, hx⟩
       use (x' : UniformSpace.Completion (FormSpace S hS_symm hS_pos))
-      constructor
-      · rw [hJ_agrees x']
-      · intro v
-        rw [← inner_conj_symm (𝕜 := 𝕜) (↑x') v,
-             ← inner_conj_symm (𝕜 := 𝕜) (S ⟨x, hx⟩) (J v)]
-        rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees x' v]
+      refine ⟨hJ_agrees x', ?_⟩
+      intro v
+      rw [← inner_conj_symm (𝕜 := 𝕜) (↑x') v,
+           ← inner_conj_symm (𝕜 := 𝕜) (S ⟨x, hx⟩) (J v)]
+      rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees x' v]
     · intro x₁ x₂ hx₁₂
       symm
       rw [A_apply_iff x₂ (S x₁)]
       rw [← hx₁₂]
       let x' : FormSpace S hS_symm hS_pos := x₁
       use (x' : UniformSpace.Completion (FormSpace S hS_symm hS_pos))
-      constructor
-      · apply hJ_agrees x'
-      · intro v
-        rw [← inner_conj_symm (𝕜 := 𝕜) (↑x') v,
-             ← inner_conj_symm (𝕜 := 𝕜) (S x₁) (J v)]
-        rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees x' v]
+      refine ⟨hJ_agrees x', ?_⟩
+      intro v
+      rw [← inner_conj_symm (𝕜 := 𝕜) (↑x') v,
+           ← inner_conj_symm (𝕜 := 𝕜) (S x₁) (J v)]
+      rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees x' v]
 
   have hA_surj : ∀ f : H, ∃ z : A.domain, A z = f := by
       intro f
@@ -519,24 +514,23 @@ theorem positive_friedrichs_pairing_iff
     rintro x
     rcases hA_domain x.property  with ⟨w, hw⟩
     use w
-    constructor
-    · exact hw
-    · apply UniformSpace.Completion.ext'
-        (f := fun u => ⟪w,  u ⟫)
-        (g := fun u => ⟪ A x, (J u)⟫)
-      · exact Continuous.inner continuous_const continuous_id
-      · exact Continuous.inner continuous_const J.continuous
-      · intro v
-        rw [hJ_agrees v]
-        let vA : A.domain :=
-          Submodule.inclusion hA_extendsS.1 (v : S.domain)
-        change  ⟪w, v⟫ = ⟪A x, vA⟫
-        rw [hA_symm x vA]
-        have hAv : S (v : S.domain) = A vA := by
-          apply hA_extendsS.2
-          rfl
-        rw [← hAv, ← hw]
-        rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees]
+    refine ⟨hw, ?_⟩
+    apply UniformSpace.Completion.ext'
+      (f := fun u => ⟪w,  u ⟫)
+      (g := fun u => ⟪ A x, (J u)⟫)
+    · exact Continuous.inner continuous_const continuous_id
+    · exact Continuous.inner continuous_const J.continuous
+    · intro v
+      rw [hJ_agrees v]
+      let vA : A.domain :=
+        Submodule.inclusion hA_extendsS.1 (v : S.domain)
+      change  ⟪w, v⟫ = ⟪A x, vA⟫
+      rw [hA_symm x vA]
+      have hAv : S (v : S.domain) = A vA := by
+        apply hA_extendsS.2
+        rfl
+      rw [← hAv, ← hw]
+      rw [inner_formCompletion S hS_symm hS_pos J hJ_agrees]
 
   constructor
   · rintro ⟨hx,hf⟩

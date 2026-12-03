@@ -21,7 +21,7 @@ The uniqueness characterisation of the Friedrichs extension in the strictly posi
 The existence argument for the semibounded case has been formalised through:
 
 - Establishing elementary results for operators shifted by a real number.
-- Shifting the original operator by `1 - c`, where `c` is a lwoer bond, to obtain a strictly positive operator.
+- Shifting the original operator by `1 - c`, where `c` is a lower bond, to obtain a strictly positive operator.
 - Applying the result in the positive case.
 - Shifting the resulting extension back, preserving self-adjointness and recovering the original lower bound.
 
@@ -43,8 +43,8 @@ The Friedrichs extension is now available as a named definition, with theorems e
 
 Supporting results are being prepared as separate contributions:
 
-- Characterise membership in the adjoint domain through an inner-product representation in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828)).
-- Define the inlcusion map between two nested subspaces as a bundled continuous map in `Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Restrict.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828)).
+- Characterise membership in the adjoint domain through an inner-product representation in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) (on the maintainer queue).
+- Define the inlcusion map between two nested subspaces as a bundled continuous map in `Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Restrict.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) (on the maintainer queue).
 - Prepared `LinearPMap.IsSymmetric` and basic lemmas in
   `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`; not yet submitted as a PR.
 - Include the result that a symmetric, surjective operator is densely defined in `LinearPMap.IsSymmetric`; currently included in `Friedrichs.lean`.
