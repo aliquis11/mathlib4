@@ -23,7 +23,7 @@ variable [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 -- IsSymmetric is defined locally in LinearPMap pending integration into mathlib (PR #46998).
 
 /-- A symmetric operator that is surjective has dense domain. -/
-theorem dense_domain_of_surjective
+theorem IsSymmetric.dense_domain_of_surjective
     {A : E →ₗ.[𝕜] E}
     (hA_symm : IsSymmetric A)
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
@@ -44,7 +44,7 @@ theorem dense_domain_of_surjective
 
 
 /-- A symmetric operator that is surjective is also self-adjoint. -/
-theorem isSelfAdjoint_of_surjective
+theorem IsSymmetric.isSelfAdjoint_of_surjective
     {A : E →ₗ.[𝕜] E}
     (hA_symm : IsSymmetric A)
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
@@ -81,14 +81,14 @@ local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 
 variable
   (S : H →ₗ.[𝕜] H)
-  (hS_symm : S.IsFormalAdjoint S)
+  (hS_symm : S.IsSymmetric)
   (hS_pos : ∀ u : S.domain, u ≠ 0 → 0 < RCLike.re (inner 𝕜 (u : H) (S u)))
 
 /- Define the form domain. The proofs of symmetry and positivity
 are in the space's parameters. -/
 def FormSpace
     (S : H →ₗ.[𝕜] H)
-    (_hS_symm : S.IsFormalAdjoint S)
+    (_hS_symm : S.IsSymmetric)
     (_hS_pos : ∀ u : S.domain, u ≠ 0 → 0 < RCLike.re (⟪(u : H), S u⟫)) :
     Type _ := S.domain
 
@@ -425,7 +425,7 @@ theorem positive_friedrichs_exists :
       use ⟨J w, hz⟩
       rw [A_apply_iff]
       use w
-  have hA_symm : A.IsFormalAdjoint A := by
+  have hA_symm : LinearPMap.IsSymmetric A := by
     intro x₁ x₂
     rcases Classical.choose_spec x₁.property with ⟨w₁, hw₁, hpair₁⟩
     rcases Classical.choose_spec x₂.property with ⟨w₂, hw₂, hpair₂⟩
@@ -437,7 +437,7 @@ theorem positive_friedrichs_exists :
   constructor
   · exact hA_extendsS
   · constructor
-    · exact LinearPMap.isSelfAdjoint_of_surjective hA_symm hA_surj
+    · exact hA_symm.isSelfAdjoint_of_surjective hA_surj
     · constructor
       · intro x hx
         rcases Classical.choose_spec hx with ⟨w, hw, hpair⟩
@@ -466,7 +466,7 @@ theorem positive_friedrichs_pairing_iff
         ∀ v : UniformSpace.Completion (FormSpace S hS_symm hS_pos),
           ⟪w, v⟫ = ⟪f, J v⟫ := by
   have hA_adj : A.adjoint = A := LinearPMap.isSelfAdjoint_def.mp hA_selfadj
-  have hA_symm : A.IsFormalAdjoint A := by
+  have hA_symm : LinearPMap.IsSymmetric A := by
     have h := LinearPMap.adjoint_isFormalAdjoint hA_selfadj.dense_domain
     rw [hA_adj] at h
     exact h
@@ -591,10 +591,10 @@ def shiftedOperator (S : H →ₗ.[𝕜] H) (m : ℝ) : H →ₗ.[𝕜] H where
     S.toFun + (m : 𝕜) • S.domain.subtype
 
 /-- For symmetric `S` and real `m` the shifted operator `S + m` is symmetric-/
-theorem shiftedOperator_isFormalAdjoint
+theorem shiftedOperator_isSymmetric
     {S : H →ₗ.[𝕜] H} (m : ℝ)
-    (hS_symm : S.IsFormalAdjoint S) :
-    (shiftedOperator S m).IsFormalAdjoint (shiftedOperator S m) := by
+    (hS_symm : S.IsSymmetric) :
+    LinearPMap.IsSymmetric (shiftedOperator S m) := by
   intro u v
   change ⟪S u + (m: 𝕜) • (u : H), (v : H)⟫ = ⟪(u : H), S v + (m : 𝕜) • (v : H)⟫
   rw [inner_add_left, inner_smul_left, RCLike.conj_ofReal]
@@ -645,8 +645,8 @@ theorem shiftedOperator_mono
     change S x + (m : 𝕜) • (x : H) = A y + (m : 𝕜) • (y : H)
     rw [hA_extendsS.2 hxy, hxy]
 
-/-- For densely defined symmetric `S` and real `m` the shifted operator `S + m`
-is symmetric.-/
+/-- For densely defined `S` and real `m` the adjoint operator of `S + m`
+is `S† + m`.-/
 theorem shiftedOperator_adjoint
     [CompleteSpace H]
     {S: H →ₗ.[𝕜] H} (m : ℝ)
@@ -684,8 +684,7 @@ theorem shiftedOperator_adjoint
       rw [inner_add_right, inner_smul_right]
       rw [LinearPMap.adjoint_isFormalAdjoint hS_dense ⟨u, hu'⟩ v]
 
-/-- For densely defined symmetric `S` and real `m` the shifted operator `S + m`
-is symmetric.-/
+/-- The shifted operator `(S + m) - m` is equal to `S`. -/
 theorem shiftedOperator_inverse
     (S : H →ₗ.[𝕜] H) (m : ℝ):
     shiftedOperator (shiftedOperator S m) (-m) = S := by
@@ -706,11 +705,11 @@ theorem shiftedOperator_isSelfAdjoint
 -- Construct the form space with inner product shifted by `m` with `c + m > 0`.
 abbrev SemiboundedFormSpace
     (S : H →ₗ.[𝕜] H) (c m : ℝ) (hcm: 0 < c + m)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤ RCLike.re ⟪(u : H), S u⟫) :=
   FormSpace (shiftedOperator S m)
-    (shiftedOperator_isFormalAdjoint m hS_symm)
+    (shiftedOperator_isSymmetric m hS_symm)
     (shiftedOperator_positive c m hcm hS_lbound)
 
 /-- The completion of the form domian with respect to the inner product from the shifted operator form
@@ -718,7 +717,7 @@ is injectively embedded in `E`-/
 theorem exists_semiboundedFormCompletion_inclusion
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H) (c m : ℝ) (hcm: c + m > 0)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : LinearPMap.IsSymmetric S)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤ RCLike.re ⟪(u : H), S u⟫) :
     ∃ J : UniformSpace.Completion
@@ -732,7 +731,7 @@ theorem exists_semiboundedFormCompletion_inclusion
         (c + m) * ‖J w‖ ^ 2 ≤ ‖w‖ ^ 2) :=
   exists_positiveFormCompletion_inclusion
     (shiftedOperator S m)
-    (shiftedOperator_isFormalAdjoint m hS_symm)
+    (shiftedOperator_isSymmetric m hS_symm)
     (shiftedOperator_positive c m hcm hS_lbound)
     (c + m) hcm
     (shiftedOperator_lower_bound c m hS_lbound)
@@ -773,7 +772,7 @@ theorem semibounded_friedrichs_exists :
   let m := 1 - c
   rcases positive_friedrichs_exists
       (shiftedOperator S m)
-      (shiftedOperator_isFormalAdjoint m hS_symm)
+      (shiftedOperator_isSymmetric m hS_symm)
       (shiftedOperator_positive c m hcm hS_lbound)
       1 J hJ_injective hJ_agrees hJ_dense
       (by simpa only [one_mul] using hJ_bound)
@@ -812,7 +811,7 @@ theorem semibounded_friedrichs_pairing_iff
   let Am := shiftedOperator A m
   have hshifted := positive_friedrichs_pairing_iff
       (shiftedOperator S m)
-      (shiftedOperator_isFormalAdjoint m hS_symm)
+      (shiftedOperator_isSymmetric m hS_symm)
       (shiftedOperator_positive c m hcm hS_lbound)
       J hJ_agrees
       (shiftedOperator_mono m hA_extendsS)
@@ -850,7 +849,7 @@ theorem semibounded_friedrichs_unique
       ← shiftedOperator_inverse B m]
   rw [positive_friedrichs_unique
       (shiftedOperator S m)
-      (shiftedOperator_isFormalAdjoint m hS_symm)
+      (shiftedOperator_isSymmetric m hS_symm)
       (shiftedOperator_positive c m hcm hS_lbound)
       J hJ_agrees
       (shiftedOperator_mono m hA_extendsS)
@@ -868,7 +867,7 @@ theorem semiboundedFormSpace_norm_le
     (S : H →ₗ.[𝕜] H) (c m₁ m₂ : ℝ)
     (hcm₁ : 0 < c + m₁)
     (hcm₂ : 0 < c + m₂)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤
         RCLike.re (inner 𝕜 (u : H) (S u))) :
@@ -933,7 +932,7 @@ theorem exists_formCompletion_map
     (S : H →ₗ.[𝕜] H) (c m₁ m₂ : ℝ)
     (hcm₁ : 0 < c + m₁)
     (hcm₂ : 0 < c + m₂)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤
         RCLike.re (inner 𝕜 (u : H) (S u))) :
@@ -975,7 +974,7 @@ theorem exists_formCompletion_equiv
     (S : H →ₗ.[𝕜] H) (c m₁ m₂ : ℝ)
     (hcm₁ : 0 < c + m₁)
     (hcm₂ : 0 < c + m₂)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤
         RCLike.re (inner 𝕜 (u : H) (S u))) :
@@ -1027,7 +1026,7 @@ theorem formCompletion_range_eq
     (S : H →ₗ.[𝕜] H) (c m₁ m₂ : ℝ)
     (hcm₁ : 0 < c + m₁)
     (hcm₂ : 0 < c + m₂)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤
         RCLike.re (inner 𝕜 (u : H) (S u)))
@@ -1071,7 +1070,7 @@ theorem semibounded_friedrichs_unique_of_shifts
     (S : H →ₗ.[𝕜] H) (c m₁ m₂ : ℝ)
     (hcm₁ : 0 < c + m₁)
     (hcm₂ : 0 < c + m₂)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_lbound : ∀ u : S.domain,
       c * ‖(u : H)‖ ^ 2 ≤
         RCLike.re (inner 𝕜 (u : H) (S u)))
@@ -1101,7 +1100,7 @@ theorem semibounded_friedrichs_unique_of_shifts
           hS_symm hS_lbound J₁ J₂ hJ₁_agrees hJ₂_agrees] at hA_domain
     rw [positive_friedrichs_unique
           (shiftedOperator S m₂)
-          (shiftedOperator_isFormalAdjoint m₂ hS_symm)
+          (shiftedOperator_isSymmetric m₂ hS_symm)
           (shiftedOperator_positive c m₂ hcm₂ hS_lbound)
           J₂ hJ₂_agrees
           (shiftedOperator_mono m₂ hA_extendsS)
@@ -1120,7 +1119,7 @@ extends to a continuous injective linear map from this completion. -/
 theorem friedrichs_exists
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1162,7 +1161,7 @@ inclusion into `H`. -/
 noncomputable def formCompletionInclusion
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1179,7 +1178,7 @@ domain inclusion into `H`. -/
 theorem formCompletionInclusion_spec
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1202,7 +1201,7 @@ shifted by `1 - c`.-/
 noncomputable def friedrichsExtension
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1218,7 +1217,7 @@ in the image of the completed form domain, and preserves the lower bound `c`. -/
 theorem friedrichsExtension_spec
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1241,7 +1240,7 @@ theorem friedrichsExtension_spec
 theorem friedrichsExtension_extends
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1254,7 +1253,7 @@ theorem friedrichsExtension_extends
 theorem friedrichsExtension_isSelfAdjoint
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1269,7 +1268,7 @@ completed form domain. -/
 theorem friedrichsExtension_domain_subset_range
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1283,7 +1282,7 @@ theorem friedrichsExtension_domain_subset_range
 theorem friedrichsExtension_lower_bound
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
@@ -1300,7 +1299,7 @@ of an admissible completed form domain equals the Friedrichs extension. -/
 theorem eq_friedrichsExtension
     [CompleteSpace H]
     (S : H →ₗ.[𝕜] H)
-    (hS_symm : S.IsFormalAdjoint S)
+    (hS_symm : S.IsSymmetric)
     (hS_dense : Dense (S.domain : Set H))
     (c : ℝ)
     (hS_lbound : ∀ u : S.domain,
