@@ -85,7 +85,7 @@ variable
   (hS_pos : ∀ u : S.domain, u ≠ 0 → 0 < RCLike.re (inner 𝕜 (u : H) (S u)))
 
 /- Define the form domain. The proofs of symmetry and positivity
-are in the space's parameters. -/
+are included in the parameters. -/
 def FormSpace
     (S : H →ₗ.[𝕜] H)
     (_hS_symm : S.IsSymmetric)
@@ -582,8 +582,8 @@ theorem exists_unique_positive_friedrichs_extension :
     exact positive_friedrichs_unique S hS_symm hS_pos J hJ_agrees
         hA_extendsS hB_extendsS hA_selfadj hB_selfadj hA_domain hB_domain
 
-
 end PositiveFriedrichsTheorems
+
 /-- The shifted operator `S + m` for an operator `S` and a real number `m`-/
 def shiftedOperator (S : H →ₗ.[𝕜] H) (m : ℝ) : H →ₗ.[𝕜] H where
   domain := S.domain
@@ -692,6 +692,7 @@ theorem shiftedOperator_inverse
   · rfl
   · change (S ⟨u, huS'⟩ + (m : 𝕜) • u) + ((-m : ℝ) : 𝕜) • u = S ⟨u, huS⟩
     simp
+
 
 /--For self-adjoint `A` and real `m` the shifted operator `A + m` is self-adjoint.-/
 theorem shiftedOperator_isSelfAdjoint
