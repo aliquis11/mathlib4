@@ -43,13 +43,13 @@ theorem IsSymmetric.dense_domain_of_surjective
   simpa [hy] using hx.symm
 
 
-/-- A symmetric operator that is surjective is also self-adjoint. -/
+/-- A symmetric operator that is surjective is self-adjoint. -/
 theorem IsSymmetric.isSelfAdjoint_of_surjective
     {A : E →ₗ.[𝕜] E}
     (hA_symm : IsSymmetric A)
     (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
     IsSelfAdjoint A := by
-  have hA_dense := dense_domain_of_surjective hA_symm hA_surj
+  have hA_dense := hA_symm.dense_domain_of_surjective hA_surj
   ext x
   constructor
   · intro hx
@@ -425,7 +425,7 @@ theorem positive_friedrichs_exists :
       use ⟨J w, hz⟩
       rw [A_apply_iff]
       use w
-  have hA_symm : LinearPMap.IsSymmetric A := by
+  have hA_symm : A.IsSymmetric := by
     intro x₁ x₂
     rcases Classical.choose_spec x₁.property with ⟨w₁, hw₁, hpair₁⟩
     rcases Classical.choose_spec x₂.property with ⟨w₂, hw₂, hpair₂⟩
@@ -466,7 +466,7 @@ theorem positive_friedrichs_pairing_iff
         ∀ v : UniformSpace.Completion (FormSpace S hS_symm hS_pos),
           ⟪w, v⟫ = ⟪f, J v⟫ := by
   have hA_adj : A.adjoint = A := LinearPMap.isSelfAdjoint_def.mp hA_selfadj
-  have hA_symm : LinearPMap.IsSymmetric A := by
+  have hA_symm : A.IsSymmetric := by
     have h := LinearPMap.adjoint_isFormalAdjoint hA_selfadj.dense_domain
     rw [hA_adj] at h
     exact h
