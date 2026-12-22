@@ -21,6 +21,8 @@ We will develop the basics of the theory of unbounded operators on Hilbert space
 * `LinearPMap.IsFormalAdjoint`: An operator `T` is a formal adjoint of `S` if for all `x` in the
   domain of `T` and `y` in the domain of `S`, we have that `⟪T x, y⟫ = ⟪x, S y⟫`.
 * `LinearPMap.adjoint`: The adjoint of a map `E →ₗ.[𝕜] F` as a map `F →ₗ.[𝕜] E`.
+* `LinearPMap.IsSymmetric`: An operator `T` is symmetric if for all `x` and `y` in the
+  domain of `T`, we have that `⟪T x, y⟫ = ⟪x, T y⟫`.
 
 ## Main statements
 
@@ -30,7 +32,10 @@ We will develop the basics of the theory of unbounded operators on Hilbert space
   `ContinuousLinearMap` and `LinearPMap` coincide.
 * `LinearPMap.adjoint_isClosed`: The adjoint is a closed operator.
 * `IsSelfAdjoint.isClosed`: Every self-adjoint operator is closed.
-
+* `LinearPMap.isSymmetric_iff_le_adjoint`: A densely defined operator is symmetric
+  if and only if it is contained in its adjoint.
+* `LinearPMap.IsSymmetric.isSelfAdjoint_of_surjective`: A surjective symmetric operator
+  is self-adjoint.
 ## Notation
 
 * For `T : E →ₗ.[𝕜] F` the adjoint can be written as `T†`.
@@ -401,6 +406,42 @@ theorem _root_.IsSelfAdjoint.isSymmetric_linearPMap {A : E →ₗ.[𝕜] E} (hA 
     A.IsSymmetric :=
   (isSymmetric_iff_le_adjoint (IsSelfAdjoint.dense_domain hA)).mpr
       (le_of_eq (isSelfAdjoint_def.mp hA).symm)
+
+/-- A symmetric operator that is surjective has dense domain. -/
+theorem IsSymmetric.dense_domain_of_surjective {A : E →ₗ.[𝕜] E}
+    (hA_symm : IsSymmetric A) (hA_surj : Function.Surjective A) :
+    Dense (A.domain : Set E) := by
+  rw [Submodule.dense_iff_topologicalClosure_eq_top,
+    Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
+  intro y hy
+  rcases hA_surj y with ⟨x, hx⟩
+  rcases hA_surj x with ⟨u, hu⟩
+  specialize hy u u.property
+  rw [← hx, ← hA_symm, hu] at hy
+  simp at hy
+  simpa [hy] using hx.symm
+
+/-- A symmetric operator that is surjective is self-adjoint. -/
+theorem IsSymmetric.isSelfAdjoint_of_surjective {A : E →ₗ.[𝕜] E}
+    (hA_symm : IsSymmetric A) (hA_surj : Function.Surjective A) :
+    IsSelfAdjoint A := by
+  have hA_dense := hA_symm.dense_domain_of_surjective hA_surj
+  rw [isSelfAdjoint_def]
+  ext x
+  · constructor
+    · intro hx
+      rcases (mem_adjoint_domain_iff_exists x).mp hx with ⟨y, hy⟩
+      rcases hA_surj y with ⟨x', hx'⟩
+      have hxx' : x = (x' : E) := by
+        apply ext_inner_right 𝕜
+        intro v
+        rcases hA_surj v with ⟨u, hu⟩
+        rw [← hu, ← hA_symm x' u, hx', hy u]
+      simp [hxx']
+    · intro hx
+      exact (hA_symm.le_adjoint hA_dense).1 hx
+  · symm
+    exact (hA_symm.le_adjoint hA_dense).2 rfl
 
 end Symmetric
 

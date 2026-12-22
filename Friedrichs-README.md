@@ -47,8 +47,8 @@ Supporting results are being prepared as separate contributions:
 - Define the inlcusion map between two nested subspaces as a bundled continuous map in `Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Restrict.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) merged).
 - Define `LinearPMap.IsSymmetric` and prove basic lemmas in
 `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: ([PR #46998](https://github.com/leanprover-community/mathlib4/pull/46998) under review)
-- Include the result that a symmetric, surjective operator is densely defined in `LinearPMap.IsSymmetric`; currently included in `Friedrichs.lean`.
-- Include the result that a symmetric, surjective operator is self-adjoint in `LinearPMap.IsSymmetric`; currently included in `Friedrichs.lean`.
+- Include the result that a symmetric, surjective operator is densely defined in `LinearPMap.IsSymmetric`: ([PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685))
+- Include the result that a symmetric, surjective operator is self-adjoint in `LinearPMap.IsSymmetric`: ([PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685))
 - Develop lemmas for real scalar shifts, including preservation of symmetry and self-adjointness, the adjoint-shift identity, and lower bounds.
 - Possibly extract the representation theorem for densely defined, closed, semibounded Hermitian form in a separate file.
 - Integrate the Friedrichs extension itself, including its construction, characterising properties and uniqueness.
