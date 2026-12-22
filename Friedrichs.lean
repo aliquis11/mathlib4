@@ -13,8 +13,6 @@ noncomputable section
 
 open scoped ComplexConjugate
 
-namespace LinearPMap
-
 variable {𝕜 E F : Type*} [RCLike 𝕜]
 local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
@@ -22,55 +20,7 @@ variable [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
 -- IsSymmetric is defined locally in LinearPMap pending integration into mathlib (PR #46998).
 
-/-- A symmetric operator that is surjective has dense domain. -/
-theorem IsSymmetric.dense_domain_of_surjective
-    {A : E →ₗ.[𝕜] E}
-    (hA_symm : IsSymmetric A)
-    (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
-    Dense (A.domain : Set E) := by
-  rw [Submodule.dense_iff_topologicalClosure_eq_top,
-    Submodule.topologicalClosure_eq_top_iff]
-  rw [Submodule.eq_bot_iff]
-  intro y hy
-  rw [Submodule.mem_orthogonal] at hy
-  rcases hA_surj y with ⟨x, hx⟩
-  dsimp at hx
-  rcases hA_surj x with ⟨u, hu⟩
-  dsimp at hu
-  specialize hy u u.property
-  rw [← hx, ← hA_symm, hu] at hy
-  simp at hy
-  simpa [hy] using hx.symm
-
-
-/-- A symmetric operator that is surjective is self-adjoint. -/
-theorem IsSymmetric.isSelfAdjoint_of_surjective
-    {A : E →ₗ.[𝕜] E}
-    (hA_symm : IsSymmetric A)
-    (hA_surj : Function.Surjective (fun x : A.domain => A x)) :
-    IsSelfAdjoint A := by
-  have hA_dense := hA_symm.dense_domain_of_surjective hA_surj
-  ext x
-  constructor
-  · intro hx
-    change x ∈ A.adjoint.domain at hx
-    rw [LinearPMap.mem_adjoint_domain_iff_exists x] at hx
-    rcases hx with ⟨y, hy⟩
-    rcases hA_surj y with ⟨x', hx'⟩
-    dsimp at hx'
-    have hxx': x = (x' : E) := by
-      apply ext_inner_right 𝕜
-      intro v
-      rcases hA_surj v with ⟨u, hu⟩
-      dsimp at hu
-      rw [← hu, ← hA_symm x' u, hx', hy u]
-    simp [hxx']
-  · intro hx
-    exact (hA_symm.le_adjoint hA_dense).1 hx
-  · symm
-    exact (hA_symm.le_adjoint hA_dense).2 rfl
-
-end LinearPMap
+-- IsSymmetric.isSelfAdjoint_of_surjective is defined locally in LinearPMap pending integration into mathlib (PR #47685).
 
 namespace Friedrichs
 
