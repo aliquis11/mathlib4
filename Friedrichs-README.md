@@ -51,7 +51,7 @@ Supporting results are being prepared as separate contributions:
 - Include the result that a symmetric, surjective operator is self-adjoint in `LinearPMap.IsSymmetric`: [PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685)
 - Prove that self-adjoint operators are maximally symmetric and establish uniqueness of self-adjoint extensions under domain inclusion in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: formalised locally; PR in preparation.
 - Establish closability of densely defined symmetric operators and symmetry of their closures in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: work in progress locally.
-- Possibly define essential self-adjointness.s
+- Possibly define essential self-adjointness and prove basic lemmas.
 - Develop lemmas for real scalar shifts, including preservation of symmetry and self-adjointness, the adjoint-shift identity, and lower bounds:
 - Possibly extract the representation theorem for densely defined, closed, semibounded Hermitian form in a separate file.
 - Integrate the Friedrichs extension itself, including its construction, characterising properties and uniqueness.
