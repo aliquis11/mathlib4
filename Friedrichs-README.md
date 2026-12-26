@@ -43,12 +43,15 @@ The Friedrichs extension is now available as a named definition, with theorems e
 
 Supporting results are being prepared as separate contributions:
 
-- Characterise membership in the adjoint domain through an inner-product representation in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) merged).
-- Define the inlcusion map between two nested subspaces as a bundled continuous map in `Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Restrict.lean`: ([PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) merged).
+- Characterise membership in the adjoint domain through an inner-product representation in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: [PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) merged.
+- Define the inlcusion map between two nested subspaces as a bundled continuous map in `Mathlib/Topology/Algebra/Module/ContinuousLinearMap/Restrict.lean`: [PR #45828](https://github.com/leanprover-community/mathlib4/pull/45828) merged.
 - Define `LinearPMap.IsSymmetric` and prove basic lemmas in
-`Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: ([PR #46998](https://github.com/leanprover-community/mathlib4/pull/46998) on maintainer queque)
-- Include the result that a symmetric, surjective operator is densely defined in `LinearPMap.IsSymmetric`: ([PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685))
-- Include the result that a symmetric, surjective operator is self-adjoint in `LinearPMap.IsSymmetric`: ([PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685))
-- Develop lemmas for real scalar shifts, including preservation of symmetry and self-adjointness, the adjoint-shift identity, and lower bounds.
+`Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: [PR #46998](https://github.com/leanprover-community/mathlib4/pull/46998) on maintainer queque
+- Include the result that a symmetric, surjective operator is densely defined in `LinearPMap.IsSymmetric`: [PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685)/
+- Include the result that a symmetric, surjective operator is self-adjoint in `LinearPMap.IsSymmetric`: [PR #47685](https://github.com/leanprover-community/mathlib4/pull/47685)
+- Prove that self-adjoint operators are maximally symmetric and establish uniqueness of self-adjoint extensions under domain inclusion in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: formalised locally; PR in preparation.
+- Establish closability of densely defined symmetric operators and symmetry of their closures in `Mathlib/Analysis/InnerProductSpace/LinearPMap.lean`: work in progress locally.
+- Possibly define essential self-adjointness.s
+- Develop lemmas for real scalar shifts, including preservation of symmetry and self-adjointness, the adjoint-shift identity, and lower bounds:
 - Possibly extract the representation theorem for densely defined, closed, semibounded Hermitian form in a separate file.
 - Integrate the Friedrichs extension itself, including its construction, characterising properties and uniqueness.
