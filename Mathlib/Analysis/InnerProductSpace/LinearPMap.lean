@@ -319,6 +319,21 @@ theorem mem_adjoint_iff (g : Submodule 𝕜 (E × F)) (x : F × E) :
     intro u a b hab hu
     simp [← hu, ← sub_eq_add_neg, h a b hab]
 
+/-! ### Work in progress: closures of graphs -/
+--- Addition that has not been submitted as PR yet
+theorem _root_.Submodule.isClosed_adjoint
+    (g : Submodule 𝕜 (E × F)) :
+    IsClosed (g.adjoint : Set (F × E)) := by
+  sorry
+
+--- Addition that has not been submitted as PR yet
+/-- Taking the adjoint of a graph reverses inclusion. -/
+theorem _root_.Submodule.adjoint_le_adjoint {g g' : Submodule 𝕜 (E × F)} (h : g ≤ g') :
+    g'.adjoint ≤ g.adjoint  := by
+  intro x hx
+  rw [Submodule.mem_adjoint_iff] at ⊢ hx
+  exact fun a b hab => hx a b (h hab)
+
 variable {T : E →ₗ.[𝕜] F} [CompleteSpace E]
 
 theorem _root_.LinearPMap.adjoint_graph_eq_graph_adjoint (hT : Dense (T.domain : Set E)) :
@@ -340,6 +355,15 @@ theorem _root_.LinearPMap.adjoint_graph_eq_graph_adjoint (hT : Dense (T.domain :
     apply hT.eq_of_inner_right 𝕜
     rintro a ha
     rw [← h a ha, (adjoint_isFormalAdjoint hT).symm ⟨a, ha⟩ ⟨x.fst, hx⟩]
+
+--- Addition that has not been submitted as PR yet
+/-- Taking adjoints reverses inclusion for densely defined operators. -/
+theorem _root_.LinearPMap.adjoint_le_adjoint {T' : E →ₗ.[𝕜] F} (hT : Dense (T.domain : Set E))
+    (h : T ≤ T') :
+    T'† ≤ T† := by
+  apply le_of_le_graph
+  rw [adjoint_graph_eq_graph_adjoint (hT.mono h.1), adjoint_graph_eq_graph_adjoint hT]
+  exact Submodule.adjoint_le_adjoint (le_graph_of_le h)
 
 @[simp]
 theorem _root_.LinearPMap.graph_adjoint_toLinearPMap_eq_adjoint (hT : Dense (T.domain : Set E)) :
@@ -387,6 +411,22 @@ variable {T : E →ₗ.[𝕜] E}
 we have that `⟪T x, y⟫ = ⟪x, T y⟫`. -/
 def IsSymmetric (T : E →ₗ.[𝕜] E) : Prop :=
   T.IsFormalAdjoint T
+
+/-- An operator is symmetric if and only if its graph is contained in the
+graph of its adjoint. -/
+theorem isSymmetric_iff_graph_le_adjoint :
+    T.IsSymmetric ↔ T.graph ≤ T.graph.adjoint := by
+    constructor
+    · intro hT_symm ⟨x, y⟩ hxy
+      rw [Submodule.mem_adjoint_iff]
+      intro u v huv
+      rcases (T.mem_graph_iff).mp hxy with ⟨x, rfl, rfl⟩
+      rcases (T.mem_graph_iff).mp huv with ⟨u, rfl, rfl⟩
+      exact sub_eq_zero.mpr (hT_symm u x)
+    · intro hg_symm u x
+      specialize hg_symm (T.mem_graph x)
+      rw [Submodule.mem_adjoint_iff] at hg_symm
+      exact sub_eq_zero.mp (hg_symm u (T u) (T.mem_graph u))
 
 variable (hT : Dense (T.domain : Set E))
 
@@ -446,6 +486,58 @@ theorem IsSymmetric.isSelfAdjoint_of_surjective {A : E →ₗ.[𝕜] E}
       exact (hA_symm.le_adjoint hA_dense).1 hx
   · symm
     exact (hA_symm.le_adjoint hA_dense).2 rfl
+
+--- Addition that has not been submitted as PR yet
+/-- A self-adjoint operator has no proper symmetric extension. -/
+theorem _root_.IsSelfAdjoint.eq_of_le_of_isSymmetric {A B : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hB : IsSymmetric B) (hAB : A ≤ B) :
+    A = B := by
+  refine le_antisymm hAB ?_
+  calc
+    B ≤ B† := hB.le_adjoint (hA.dense_domain.mono hAB.1)
+    _ ≤ A† := adjoint_le_adjoint hA.dense_domain hAB
+    _ = A := isSelfAdjoint_def.mp hA
+
+--- Addition that has not been submitted as PR yet
+/-- Two self-adjoint operators coincide if one extends the other. -/
+theorem _root_.IsSelfAdjoint.eq_of_le {A B : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hAB : A ≤ B) :
+    A = B :=
+  hA.eq_of_le_of_isSymmetric hB.isSymmetric_linearPMap hAB
+
+--- Addition that has not been submitted as PR yet
+include hT in
+/-- Two self-adjoint extensions of a densely defined operator coincide
+if the domain of one is contained in the domain of the other. -/
+theorem _root_.IsSelfAdjoint.eq_of_domain_le {A B : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hTA : T ≤ A) (hTB : T ≤ B)
+    (hdom : A.domain ≤ B.domain) :
+    A = B := by
+  refine IsSelfAdjoint.eq_of_le hA hB ⟨hdom,?_⟩
+  intro x y hxy
+  apply hT.eq_of_inner_left 𝕜
+  intro v hv
+  calc
+    ⟪A x, v⟫ = ⟪(x : E), A ⟨v, hTA.1 hv⟩⟫ := hA.isSymmetric_linearPMap x ⟨v, hTA.1 hv⟩
+    _ = ⟪(x : E), T ⟨v, hv⟩⟫ := by congr 1; exact (hTA.2 rfl).symm
+    _ = ⟪(y : E), T ⟨v, hv⟩⟫ := by rw [hxy]
+    _ = ⟪(y : E), B ⟨v, hTB.1 hv⟩⟫ := by congr 1; exact (hTB.2 rfl)
+    _ = ⟪B y, v⟫ := (hB.isSymmetric_linearPMap y ⟨v, hTB.1 hv⟩).symm
+
+--- Addition that has not been submitted as PR yet
+include hT in
+/-- A densely defined symmetric operator is closable. -/
+theorem IsSymmetric.isClosable (hT_symm : T.IsSymmetric) : T.IsClosable :=
+    (T.adjoint_isClosed hT).isClosable.leIsClosable (hT_symm.le_adjoint hT)
+
+/-! ### Work in progress: closures of symmetric operators -/
+--- Addition that has not been submitted as PR yet
+include hT in
+/-- The closure of a densely defined symmetric operator is symmetric. -/
+theorem IsSymmetric.closure (h : T.IsSymmetric) :
+    T.closure.IsSymmetric := by
+  rw [isSymmetric_iff_graph_le_adjoint]
+  sorry
 
 end Symmetric
 

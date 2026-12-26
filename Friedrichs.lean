@@ -21,7 +21,7 @@ variable [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 -- IsSymmetric is defined locally in LinearPMap pending integration into mathlib (PR #46998).
 
 -- IsSymmetric.isSelfAdjoint_of_surjective is defined locally in LinearPMap pending integration into mathlib (PR #47685).
-
+#check @UniformSpace.Completion.coe'
 namespace Friedrichs
 
 variable {𝕜 H : Type*} [RCLike 𝕜]
@@ -416,10 +416,6 @@ theorem positive_friedrichs_pairing_iff
         ∀ v : UniformSpace.Completion (FormSpace S hS_symm hS_pos),
           ⟪w, v⟫ = ⟪f, J v⟫ := by
   have hA_adj : A.adjoint = A := LinearPMap.isSelfAdjoint_def.mp hA_selfadj
-  have hA_symm : A.IsSymmetric := by
-    have h := LinearPMap.adjoint_isFormalAdjoint hA_selfadj.dense_domain
-    rw [hA_adj] at h
-    exact h
   have hA_inner :
     ∀ x : A.domain,
       ∃ v : UniformSpace.Completion (FormSpace S hS_symm hS_pos),
@@ -440,7 +436,7 @@ theorem positive_friedrichs_pairing_iff
       let vA : A.domain :=
         Submodule.inclusion hA_extendsS.1 (v : S.domain)
       change  ⟪w, v⟫ = ⟪A x, vA⟫
-      rw [hA_symm x vA]
+      rw [hA_selfadj.isSymmetric_linearPMap x vA]
       have hAv : S (v : S.domain) = A vA := by
         apply hA_extendsS.2
         rfl
@@ -484,35 +480,16 @@ theorem positive_friedrichs_unique
         hA_extendsS hA_selfadj hA_domain x (A x)
     have hB_pair := positive_friedrichs_pairing_iff S hS_symm hS_pos J hJ_agrees
         hB_extendsS hB_selfadj hB_domain x (A x)
-    have hA_inner := hA_pair.mp ⟨x.property,rfl⟩
-    rcases hB_pair.mpr hA_inner with ⟨hxB, hBx⟩
-    use hxB
-  have hBA (x : B.domain) :
-    ∃ hxA : (x : H) ∈ A.domain, A ⟨(x : H), hxA⟩ = B x := by
-    have hB_pair := positive_friedrichs_pairing_iff S hS_symm hS_pos J hJ_agrees
-        hB_extendsS hB_selfadj hB_domain x (B x)
-    have hA_pair := positive_friedrichs_pairing_iff S hS_symm hS_pos J hJ_agrees
-        hA_extendsS hA_selfadj hA_domain x (B x)
-    have hB_inner := hB_pair.mp ⟨x.property,rfl⟩
-    rcases hA_pair.mpr hB_inner with ⟨hxA, hAx⟩
-    use hxA
-  apply le_antisymm
-  · constructor
-    · intro x hx
-      rcases hAB ⟨x, hx⟩ with ⟨hxB, _⟩
-      exact hxB
-    · intro x y hxy
-      rcases hAB x with ⟨hxB, hBx⟩
-      rw [← hBx]
-      simp only [hxy]
-  · constructor
-    · intro x hx
-      rcases hBA ⟨x, hx⟩ with ⟨hxA, _⟩
-      exact hxA
-    · intro x y hxy
-      rcases hBA x with ⟨hxA, hAx⟩
-      rw [← hAx]
-      simp only [hxy]
+    exact hB_pair.mpr (hA_pair.mp ⟨x.property, rfl⟩)
+  apply hA_selfadj.eq_of_le_of_isSymmetric hB_selfadj.isSymmetric_linearPMap
+  constructor
+  · intro x hx
+    rcases hAB ⟨x, hx⟩ with ⟨hxB, _⟩
+    exact hxB
+  · intro x y hxy
+    rcases hAB x with ⟨hxB, hBx⟩
+    rw [← hBx]
+    simp only [hxy]
 
 -- Combine existence and uniqueness.
 include hJ_injective hJ_agrees hJ_dense hJ_bound in
@@ -893,9 +870,9 @@ theorem exists_formCompletion_map
         (SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound),
       ∀ u : S.domain,
         K (UniformSpace.Completion.coe'
-          (α := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
+          (X := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
         UniformSpace.Completion.coe'
-          (α := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u := by
+          (X := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u := by
   let k : SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound →ₗ[𝕜]
     SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound :=
     { toFun := fun u => u
@@ -935,9 +912,9 @@ theorem exists_formCompletion_equiv
         (SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound),
       ∀ u : S.domain,
         K (UniformSpace.Completion.coe'
-          (α := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
+          (X := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
         UniformSpace.Completion.coe'
-          (α := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u := by
+          (X := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u := by
   rcases exists_formCompletion_map S c m₁ m₂ hcm₁ hcm₂ hS_symm hS_lbound with ⟨K₂₁, hK₂₁_agrees⟩
   rcases exists_formCompletion_map S c m₂ m₁ hcm₂ hcm₁ hS_symm hS_lbound with ⟨K₁₂, hK₁₂_agrees⟩
   have h_left_inv : ∀ v, K₁₂ (K₂₁ v) = v := by
@@ -987,11 +964,11 @@ theorem formCompletion_range_eq
       (SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) →L[𝕜] H)
     (hJ₁_agrees : ∀ u : S.domain,
       J₁ (UniformSpace.Completion.coe'
-        (α := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u) =
+        (X := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u) =
         (u : H))
     (hJ₂_agrees : ∀ u : S.domain,
       J₂ (UniformSpace.Completion.coe'
-        (α := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
+        (X := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
         (u : H)) :
     Set.range J₁ = Set.range J₂ := by
   rcases exists_formCompletion_equiv S c m₁ m₂ hcm₁ hcm₂ hS_symm hS_lbound with ⟨K₂₁, hK₂₁_agrees⟩
@@ -1031,11 +1008,11 @@ theorem semibounded_friedrichs_unique_of_shifts
       (SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) →L[𝕜] H)
     (hJ₁_agrees : ∀ u : S.domain,
       J₁ (UniformSpace.Completion.coe'
-        (α := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u) =
+        (X := SemiboundedFormSpace S c m₁ hcm₁ hS_symm hS_lbound) u) =
         (u : H))
     (hJ₂_agrees : ∀ u : S.domain,
       J₂ (UniformSpace.Completion.coe'
-        (α := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
+        (X := SemiboundedFormSpace S c m₂ hcm₂ hS_symm hS_lbound) u) =
         (u : H))
     {A B : H →ₗ.[𝕜] H}
     (hA_extendsS : S ≤ A)
@@ -1261,7 +1238,7 @@ theorem eq_friedrichsExtension
       (SemiboundedFormSpace S c m hcm hS_symm hS_lbound) →L[𝕜] H)
     (hJ_agrees : ∀ u : S.domain,
       J (UniformSpace.Completion.coe'
-        (α := SemiboundedFormSpace S c m hcm hS_symm hS_lbound) u) =
+        (X := SemiboundedFormSpace S c m hcm hS_symm hS_lbound) u) =
         (u : H))
     {A : H →ₗ.[𝕜] H}
     (hA_extendsS : S ≤ A)
