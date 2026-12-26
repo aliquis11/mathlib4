@@ -321,10 +321,13 @@ theorem mem_adjoint_iff (g : Submodule 𝕜 (E × F)) (x : F × E) :
 
 /-! ### Work in progress: closures of graphs -/
 --- Addition that has not been submitted as PR yet
-theorem _root_.Submodule.isClosed_adjoint
-    (g : Submodule 𝕜 (E × F)) :
+/-- The adjoint of a graph is closed. -/
+theorem _root_.Submodule.isClosed_adjoint (g : Submodule 𝕜 (E × F)) :
     IsClosed (g.adjoint : Set (F × E)) := by
-  sorry
+  rw [Submodule.adjoint]
+  simp only [Submodule.map_coe]
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.image_eq_preimage_symm]
+  exact (Submodule.isClosed_orthogonal _).preimage (WithLp.prod_continuous_toLp _ _ _)
 
 --- Addition that has not been submitted as PR yet
 /-- Taking the adjoint of a graph reverses inclusion. -/
@@ -333,6 +336,26 @@ theorem _root_.Submodule.adjoint_le_adjoint {g g' : Submodule 𝕜 (E × F)} (h 
   intro x hx
   rw [Submodule.mem_adjoint_iff] at ⊢ hx
   exact fun a b hab => hx a b (h hab)
+
+--- Addition that has not been submitted as PR yet
+/-- Taking the closure of a graph does not change its adjoint. -/
+theorem _root_.Submodule.adjoint_closure (g : Submodule 𝕜 (E × F)) :
+    g.topologicalClosure.adjoint = g.adjoint := by
+  refine le_antisymm (adjoint_le_adjoint g.le_topologicalClosure) ?_
+  intro x hx
+  rw [Submodule.mem_adjoint_iff] at hx ⊢
+  intro a b hab
+  refine Set.EqOn.closure
+    (s := (g : Set (E × F)))
+    (f := fun p => ⟪p.2, x.1⟫ - ⟪p.1, x.2⟫ )
+    (g := fun p => 0)
+    ?_ ?_ ?_ hab
+  · intro p hp
+    exact hx p.1 p.2 hp
+  · exact Continuous.sub
+      (Continuous.inner continuous_snd continuous_const)
+      (Continuous.inner continuous_fst continuous_const)
+  · exact continuous_const
 
 variable {T : E →ₗ.[𝕜] F} [CompleteSpace E]
 
@@ -356,15 +379,6 @@ theorem _root_.LinearPMap.adjoint_graph_eq_graph_adjoint (hT : Dense (T.domain :
     rintro a ha
     rw [← h a ha, (adjoint_isFormalAdjoint hT).symm ⟨a, ha⟩ ⟨x.fst, hx⟩]
 
---- Addition that has not been submitted as PR yet
-/-- Taking adjoints reverses inclusion for densely defined operators. -/
-theorem _root_.LinearPMap.adjoint_le_adjoint {T' : E →ₗ.[𝕜] F} (hT : Dense (T.domain : Set E))
-    (h : T ≤ T') :
-    T'† ≤ T† := by
-  apply le_of_le_graph
-  rw [adjoint_graph_eq_graph_adjoint (hT.mono h.1), adjoint_graph_eq_graph_adjoint hT]
-  exact Submodule.adjoint_le_adjoint (le_graph_of_le h)
-
 @[simp]
 theorem _root_.LinearPMap.graph_adjoint_toLinearPMap_eq_adjoint (hT : Dense (T.domain : Set E)) :
     T.graph.adjoint.toLinearPMap = T† := by
@@ -377,6 +391,15 @@ theorem _root_.LinearPMap.graph_adjoint_toLinearPMap_eq_adjoint (hT : Dense (T.d
   apply hT.eq_zero_of_inner_right 𝕜
   exact fun a ha ↦ hx a ha
 
+--- Addition that has not been submitted as PR yet
+/-- Taking adjoints reverses inclusion for densely defined operators. -/
+theorem _root_.LinearPMap.adjoint_le_adjoint {T' : E →ₗ.[𝕜] F} (hT : Dense (T.domain : Set E))
+    (h : T ≤ T') :
+    T'† ≤ T† := by
+  apply le_of_le_graph
+  rw [adjoint_graph_eq_graph_adjoint (hT.mono h.1), adjoint_graph_eq_graph_adjoint hT]
+  exact Submodule.adjoint_le_adjoint (le_graph_of_le h)
+
 end Submodule
 
 /-! ### Closedness -/
@@ -384,13 +407,13 @@ end Submodule
 namespace LinearPMap
 
 variable {T : E →ₗ.[𝕜] F} [CompleteSpace E]
+--- Modification due to `Submodule.adjoint_isClosed`has not been submitted as PR yet
 
+/-- The adjoint of a densely defined `LinearPMap` is closed. -/
 theorem adjoint_isClosed (hT : Dense (T.domain : Set E)) :
     T†.IsClosed := by
   rw [IsClosed, adjoint_graph_eq_graph_adjoint hT, Submodule.adjoint]
-  simp only [Submodule.map_coe]
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.image_eq_preimage_symm]
-  exact (Submodule.isClosed_orthogonal _).preimage (WithLp.prod_continuous_toLp _ _ _)
+  exact Submodule.isClosed_adjoint _
 
 /-- Every self-adjoint `LinearPMap` is closed. -/
 theorem _root_.IsSelfAdjoint.isClosed {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) : A.IsClosed := by
@@ -428,6 +451,19 @@ theorem isSymmetric_iff_graph_le_adjoint :
       rw [Submodule.mem_adjoint_iff] at hg_symm
       exact sub_eq_zero.mp (hg_symm u (T u) (T.mem_graph u))
 
+--- Addition that has not been submitted as PR yet
+/-- The closure of a densely defined symmetric operator is symmetric. -/
+theorem IsSymmetric.closure (hT_symm : T.IsSymmetric) (hT_closable : T.IsClosable) :
+    T.closure.IsSymmetric := by
+  rw [isSymmetric_iff_graph_le_adjoint]
+  calc
+    T.closure.graph = T.graph.topologicalClosure := hT_closable.graph_closure_eq_closure_graph.symm
+    _ ≤ T.graph.adjoint := T.graph.topologicalClosure_minimal
+        (isSymmetric_iff_graph_le_adjoint.mp hT_symm)
+        T.graph.isClosed_adjoint
+    _ = T.graph.topologicalClosure.adjoint := T.graph.adjoint_closure.symm
+    _ = T.closure.graph.adjoint := by rw [hT_closable.graph_closure_eq_closure_graph]
+
 variable (hT : Dense (T.domain : Set E))
 
 variable [CompleteSpace E]
@@ -444,6 +480,12 @@ theorem isSymmetric_iff_le_adjoint : T.IsSymmetric ↔ T ≤ T† := by
   intro h x y
   rw [h.2 (x := x) (y := ⟨(x : E), h.1 x.property⟩) rfl]
   apply adjoint_isFormalAdjoint hT
+
+--- Addition that has not been submitted as PR yet
+include hT in
+/-- A densely defined symmetric operator is closable. -/
+theorem IsSymmetric.isClosable (hT_symm : T.IsSymmetric) : T.IsClosable :=
+    (T.adjoint_isClosed hT).isClosable.leIsClosable (hT_symm.le_adjoint hT)
 
 /-- A self-adjoint operator is symmetric. -/
 theorem _root_.IsSelfAdjoint.isSymmetric_linearPMap {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) :
@@ -523,21 +565,6 @@ theorem _root_.IsSelfAdjoint.eq_of_domain_le {A B : E →ₗ.[𝕜] E}
     _ = ⟪(y : E), T ⟨v, hv⟩⟫ := by rw [hxy]
     _ = ⟪(y : E), B ⟨v, hTB.1 hv⟩⟫ := by congr 1; exact (hTB.2 rfl)
     _ = ⟪B y, v⟫ := (hB.isSymmetric_linearPMap y ⟨v, hTB.1 hv⟩).symm
-
---- Addition that has not been submitted as PR yet
-include hT in
-/-- A densely defined symmetric operator is closable. -/
-theorem IsSymmetric.isClosable (hT_symm : T.IsSymmetric) : T.IsClosable :=
-    (T.adjoint_isClosed hT).isClosable.leIsClosable (hT_symm.le_adjoint hT)
-
-/-! ### Work in progress: closures of symmetric operators -/
---- Addition that has not been submitted as PR yet
-include hT in
-/-- The closure of a densely defined symmetric operator is symmetric. -/
-theorem IsSymmetric.closure (h : T.IsSymmetric) :
-    T.closure.IsSymmetric := by
-  rw [isSymmetric_iff_graph_le_adjoint]
-  sorry
 
 end Symmetric
 
