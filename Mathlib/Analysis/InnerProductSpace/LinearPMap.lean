@@ -319,16 +319,6 @@ theorem mem_adjoint_iff (g : Submodule 𝕜 (E × F)) (x : F × E) :
     intro u a b hab hu
     simp [← hu, ← sub_eq_add_neg, h a b hab]
 
-/-! ### Work in progress: closures of graphs -/
---- Addition that has not been submitted as PR yet
-/-- The adjoint of a graph is closed. -/
-theorem _root_.Submodule.isClosed_adjoint (g : Submodule 𝕜 (E × F)) :
-    IsClosed (g.adjoint : Set (F × E)) := by
-  rw [Submodule.adjoint]
-  simp only [Submodule.map_coe]
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.image_eq_preimage_symm]
-  exact (Submodule.isClosed_orthogonal _).preimage (WithLp.prod_continuous_toLp _ _ _)
-
 --- Addition that has not been submitted as PR yet
 /-- Taking the adjoint of a graph reverses inclusion. -/
 theorem _root_.Submodule.adjoint_le_adjoint {g g' : Submodule 𝕜 (E × F)} (h : g ≤ g') :
@@ -336,26 +326,6 @@ theorem _root_.Submodule.adjoint_le_adjoint {g g' : Submodule 𝕜 (E × F)} (h 
   intro x hx
   rw [Submodule.mem_adjoint_iff] at ⊢ hx
   exact fun a b hab => hx a b (h hab)
-
---- Addition that has not been submitted as PR yet
-/-- Taking the closure of a graph does not change its adjoint. -/
-theorem _root_.Submodule.adjoint_closure (g : Submodule 𝕜 (E × F)) :
-    g.topologicalClosure.adjoint = g.adjoint := by
-  refine le_antisymm (adjoint_le_adjoint g.le_topologicalClosure) ?_
-  intro x hx
-  rw [Submodule.mem_adjoint_iff] at hx ⊢
-  intro a b hab
-  refine Set.EqOn.closure
-    (s := (g : Set (E × F)))
-    (f := fun p => ⟪p.2, x.1⟫ - ⟪p.1, x.2⟫ )
-    (g := fun p => 0)
-    ?_ ?_ ?_ hab
-  · intro p hp
-    exact hx p.1 p.2 hp
-  · exact Continuous.sub
-      (Continuous.inner continuous_snd continuous_const)
-      (Continuous.inner continuous_fst continuous_const)
-  · exact continuous_const
 
 variable {T : E →ₗ.[𝕜] F} [CompleteSpace E]
 
@@ -404,11 +374,50 @@ end Submodule
 
 /-! ### Closedness -/
 
+namespace Submodule
+/-! ### Work in progress: closures of graphs -/
+--- Addition that has not been submitted as PR yet
+/-- The adjoint of a graph is closed. -/
+theorem _root_.Submodule.isClosed_adjoint (g : Submodule 𝕜 (E × F)) :
+    IsClosed (g.adjoint : Set (F × E)) := by
+  rw [Submodule.adjoint]
+  simp only [Submodule.map_coe]
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.image_eq_preimage_symm]
+  exact (Submodule.isClosed_orthogonal _).preimage (WithLp.prod_continuous_toLp _ _ _)
+
+--- Addition that has not been submitted as PR yet
+/-- Taking the closure of a graph does not change its adjoint. -/
+theorem _root_.Submodule.adjoint_closure (g : Submodule 𝕜 (E × F)) :
+    g.topologicalClosure.adjoint = g.adjoint := by
+  refine le_antisymm (adjoint_le_adjoint g.le_topologicalClosure) ?_
+  intro x hx
+  rw [Submodule.mem_adjoint_iff] at hx ⊢
+  intro a b hab
+  refine Set.EqOn.closure
+    (s := (g : Set (E × F)))
+    (f := fun p => ⟪p.2, x.1⟫ - ⟪p.1, x.2⟫ )
+    (g := fun p => 0)
+    ?_ ?_ ?_ hab
+  · intro p hp
+    exact hx p.1 p.2 hp
+  · exact Continuous.sub
+      (Continuous.inner continuous_snd continuous_const)
+      (Continuous.inner continuous_fst continuous_const)
+  · exact continuous_const
+
+/-- Taking the adjoint of a graph twice equals taking the closure. -/
+theorem _root_.Submodule.adjoint_adjoint_eq_closure (g : Submodule 𝕜 (E × F)) :
+    g.adjoint.adjoint = g.topologicalClosure := by
+  sorry
+
+
+end Submodule
+
 namespace LinearPMap
 
 variable {T : E →ₗ.[𝕜] F} [CompleteSpace E]
---- Modification due to `Submodule.adjoint_isClosed`has not been submitted as PR yet
 
+--- Modification due to `Submodule.adjoint_isClosed`has not been submitted as PR yet
 /-- The adjoint of a densely defined `LinearPMap` is closed. -/
 theorem adjoint_isClosed (hT : Dense (T.domain : Set E)) :
     T†.IsClosed := by
@@ -419,6 +428,22 @@ theorem adjoint_isClosed (hT : Dense (T.domain : Set E)) :
 theorem _root_.IsSelfAdjoint.isClosed {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) : A.IsClosed := by
   rw [← isSelfAdjoint_def.mp hA]
   exact adjoint_isClosed hA.dense_domain
+
+variable (hT : Dense (T.domain : Set E))
+
+--- Addition that has not been submitted as PR yet
+include hT in
+/-- Taking the closure of a densely defined closable operator
+does not change its adjoint. -/
+theorem adjoint_closure (h : T.IsClosable) :
+    T.closure.adjoint = T.adjoint := by
+  apply eq_of_eq_graph
+  calc
+    T.closure.adjoint.graph = T.closure.graph.adjoint :=
+        adjoint_graph_eq_graph_adjoint (hT.mono T.le_closure.1)
+    _ = T.graph.topologicalClosure.adjoint := by rw [← h.graph_closure_eq_closure_graph]
+    _ = T.graph.adjoint := T.graph.adjoint_closure
+    _ = T.adjoint.graph := (adjoint_graph_eq_graph_adjoint hT).symm
 
 end LinearPMap
 
